@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird Clone</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #70c5ce;
+        }
+        canvas {
+            display: block;
+            background-color: #70c5ce;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Game constants
+        const canvasWidth = 480;
+        const canvasHeight = 320;
+        const birdWidth = 30;
+        const birdHeight = 30;
+        const gravity = 0.6;
+        const lift = -15;
+        const pipeWidth = 50;
+        const pipeGap = 100;
+        const pipeFrequency = 90; // Higher = less frequent pipes
+
+        // Set up canvas
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+
+        // Bird properties
+        let birdY = canvasHeight / 2;
+        let birdVelocity = 0;
+        let birdX = 50;
+
+        // Pipe properties
+        let pipes = [];
+        let frame = 0;
+
+        // Game state
+        let gameOver = false;
+
+        // Listen to spacebar press or mouse click
+        document.addEventListener("keydown", handleKeyDown);
+        canvas.addEventListener("click", handleClick);
+
+        function handleKeyDown(e) {
+            if (e.key === " " && !gameOver) {
+                birdVelocity = lift;
+            }
+        }
+
+        function handleClick() {
+            if (!gameOver) {
+                birdVelocity = lift;
+            }
+        }
+
+        // Create new pipes
+        function createPipe() {
+            let pipeHeight = Math.floor(Math.random() * (canvasHeight - pipeGap));
+            pipes.push({
+                x: canvasWidth,
+                top: pipeHeight,
+                bottom: pipeHeight + pipeGap
+            });
+        }
+
+        // Update game objects
+        function updateGame() {
+            if (gameOver) return;
+
+            // Update bird position
+            birdY += birdVelocity;
+            birdVelocity += gravity;
+
+            // Update pipe positions
+            for (let i = 0; i < pipes.length; i++) {
+                pipes[i].x -= 2;
+
+                // Check if bird hits the pipe
+                if (birdX + birdWidth > pipes[i].x && birdX < pipes[i].x + pipeWidth) {
+                    if (birdY < pipes[i].top || birdY + birdHeight > pipes[i].bottom) {
+                        gameOver = true;
+                    }
+                }
+            }
+
+            // Remove pipes that have gone off screen
+            pipes = pipes.filter(pipe => pipe.x + pipeWidth > 0);
+
+            // Create new pipes periodically
+            if (frame % pipeFrequency === 0) {
+                createPipe();
+            }
+
+            frame++;
+
+            // Check if bird goes out of bounds
+            if (birdY < 0 || birdY + birdHeight > canvasHeight) {
+                gameOver = true;
+            }
+        }
+
+        // Draw everything
+        function drawGame() {
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+            // Draw pipes
+            for (let i = 0; i < pipes.length; i++) {
+                ctx.fillStyle = "green";
+                ctx.fillRect(pipes[i].x, 0, pipeWidth, pipes[i].top);
+                ctx.fillRect(pipes[i].x, pipes[i].bottom, pipeWidth, canvasHeight - pipes[i].bottom);
+            }
+
+            // Draw bird
+            ctx.fillStyle = "yellow";
+            ctx.fillRect(birdX, birdY, birdWidth, birdHeight);
+
+            // Check for game over
+            if (gameOver) {
+                ctx.fillStyle = "red";
+                ctx.font = "30px Arial";
+                ctx.fillText("Game Over!", canvasWidth / 2 - 90, canvasHeight / 2);
+            }
+        }
+
+        // Main game loop
+        function gameLoop() {
+            if (gameOver) return;
+
+            updateGame();
+            drawGame();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the game
+        gameLoop();
+
+    </script>
+</body>
+</html>
